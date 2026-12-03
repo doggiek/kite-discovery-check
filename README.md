@@ -84,3 +84,7 @@ node dist/cli.js evaluate examples/recordings/oblique.json --policy examples/eva
 ```
 
 On the historical two-query sample, replay exits 1, evaluate without thresholds exits 0 (one of two primaries discovered), and the example policy exits 1. Compare checks for regressions against another recording. The larger November 26 datasets include evidence errors and demonstrate provisional metrics. [Metric definitions](docs/design/discovery-evaluation.md) · [Observed results](docs/development-notes/week-02-discovery-evaluation.md)
+
+## Trace a discovery verdict offline
+
+Run `node dist/cli.js diagnose examples/diagnostics/auxiliary.synthetic.json` after building. Two synthetic primary queries find their target; a shared control command fails once. The report identifies both affected verdicts and the original command. Add `--json` for evidence references and stable codes. A successful diagnostic report exits 0 even when evidence is incomplete. Use replay, evaluate or compare for acceptance gates. [Diagnostic contract](docs/design/discovery-diagnostics.md)

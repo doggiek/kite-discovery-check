@@ -2,8 +2,10 @@ import { z } from "zod";
 
 export const key = (args: string[]) => JSON.stringify(args);
 // ksearch echoes each lowercased argv token once, in first-occurrence order.
-const queryKey = (words: string[]) =>
-  key([...new Set(words.map((word) => word.toLowerCase()))]);
+export const expectedWords = (words: string[]) => [
+  ...new Set(words.map((word) => word.toLowerCase())),
+];
+const queryKey = (words: string[]) => key(expectedWords(words));
 const unique = (values: string[]) => new Set(values).size === values.length;
 const words = z
   .array(
@@ -155,34 +157,78 @@ export const detail = z.object({
   url: z.string(),
 });
 
+export type EvidenceCode =
+  | "COMMAND_MISSING"
+  | "COMMAND_FAILED"
+  | "VERSION_INVALID"
+  | "VERSION_MISMATCH"
+  | "SEARCH_SHAPE_INVALID"
+  | "WINDOW_INVALID"
+  | "QUERY_ECHO_MISMATCH"
+  | "QUERY_WORDS_DROPPED"
+  | "DETAIL_INVALID"
+  | "ROW_DETAIL_CONFLICT";
+export class EvidenceError extends Error {
+  constructor(
+    readonly code: EvidenceCode,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 export function content(c: Command | undefined) {
-  if (!c) throw new Error("Command evidence missing");
+  if (!c)
+    throw new EvidenceError("COMMAND_MISSING", "Command evidence missing");
   if (c.error || c.exitCode !== 0)
-    throw new Error(c.error || "Command exited " + c.exitCode);
+    throw new EvidenceError(
+      "COMMAND_FAILED",
+      c.error || "Command exited " + c.exitCode,
+    );
   return c.output;
 }
 export function version(c: Command | undefined) {
   const text = content(c);
   const match =
     typeof text === "string" && /^ksearch (\d+\.\d+\.\d+)$/u.exec(text.trim());
-  if (!match) throw new Error("Invalid ksearch version output");
+  if (!match)
+    throw new EvidenceError(
+      "VERSION_INVALID",
+      "Invalid ksearch version output",
+    );
   return match[1]!;
 }
-export function readRows(c: Command | undefined, q: string[], top: number) {
+export function readPage(c: Command | undefined) {
   const parsed = page.safeParse(content(c));
-  if (!parsed.success) throw new Error("Incompatible search JSON");
-  const p = parsed.data;
+  if (!parsed.success)
+    throw new EvidenceError("SEARCH_SHAPE_INVALID", "Incompatible search JSON");
+  return parsed.data;
+}
+export function completeWindow(p: ReturnType<typeof readPage>, top: number) {
+  return (
+    p.query.top === top &&
+    p.shown === Math.min(p.matched, top) &&
+    p.lines.length === p.shown &&
+    unique(p.lines.map((r) => r.id)) &&
+    p.lines.every((r, i) => r.rank === i + 1)
+  );
+}
+export function readRows(c: Command | undefined, q: string[], top: number) {
+  const p = readPage(c);
   if (p.query.dropped.length)
-    throw new Error("Dropped query words: " + JSON.stringify(p.query.dropped));
+    throw new EvidenceError(
+      "QUERY_WORDS_DROPPED",
+      "Dropped query words: " + JSON.stringify(p.query.dropped),
+    );
   if (key(p.query.words) !== queryKey(q) || p.query.top !== top)
-    throw new Error("Query echo differs from the requested words or window");
-  if (
-    p.shown !== Math.min(p.matched, top) ||
-    p.lines.length !== p.shown ||
-    !unique(p.lines.map((r) => r.id)) ||
-    p.lines.some((r, i) => r.rank !== i + 1)
-  )
-    throw new Error("Incomplete or inconsistent ranked window");
+    throw new EvidenceError(
+      p.query.top !== top ? "WINDOW_INVALID" : "QUERY_ECHO_MISMATCH",
+      "Query echo differs from the requested words or window",
+    );
+  if (!completeWindow(p, top))
+    throw new EvidenceError(
+      "WINDOW_INVALID",
+      "Incomplete or inconsistent ranked window",
+    );
   return p.lines;
 }
 export function candidate(r: Row, o: Operation, origin: string) {

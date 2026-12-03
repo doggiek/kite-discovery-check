@@ -18,8 +18,12 @@ import { summarize } from "./metrics.js";
 import { policySchema, checkPolicy } from "./policy.js";
 import { metricLines, policyLines, deltaLine } from "./metric-report.js";
 
+import { diagnose, InvalidRecording } from "./diagnostics.js";
+import { diagnosticText } from "./diagnostic-report.js";
+
 const usage =
   "kite-discovery-check capture CONFIG NEW_RECORDING [--json]\nkite-discovery-check replay RECORDING [--json]\nkite-discovery-check compare BASELINE CURRENT [--json]\nkite-discovery-check evaluate RECORDING [--policy POLICY] [--json]";
+const diagnosticUsage = "kite-discovery-check diagnose RECORDING [--json]";
 function read(path: string, limit: number) {
   const fd = openSync(path, "r");
   try {
@@ -92,13 +96,34 @@ function textReport(r: Report) {
   }
   return lines.join("\n");
 }
+class DiagnosticFailure extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
 const args = process.argv.slice(2),
   json = args.at(-1) === "--json";
 if (json) args.pop();
 try {
   const [verb, first, second] = args;
   if (verb === "--help" && args.length === 1) {
-    console.log(usage);
+    console.log(usage + "\n" + diagnosticUsage);
+  } else if (verb === "diagnose") {
+    let input: unknown;
+    try {
+      if (!first || args.length !== 2) throw new Error();
+      input = read(first, 32 * 1024 * 1024);
+    } catch {
+      throw new DiagnosticFailure(
+        "INPUT_INVALID",
+        "Expected a readable recording and valid diagnose arguments",
+      );
+    }
+    const report = diagnose(input);
+    console.log(json ? JSON.stringify(report) : diagnosticText(report));
   } else if (
     verb === "evaluate" &&
     first &&
@@ -175,11 +200,28 @@ try {
     process.exitCode = exitCode(r);
   }
 } catch (e) {
-  const error = message(e);
+  const diagnostic = args[0] === "diagnose";
+  const code =
+    e instanceof DiagnosticFailure
+      ? e.code
+      : e instanceof InvalidRecording
+        ? "INPUT_INVALID"
+        : "REPORT_FAILED";
+  const error = diagnostic
+    ? e instanceof DiagnosticFailure
+      ? e.message
+      : e instanceof InvalidRecording
+        ? e.message
+        : "Unable to generate diagnostic report"
+    : message(e);
   console.error(
     json
-      ? JSON.stringify({ status: "CHECK_ERROR", error })
-      : "CHECK_ERROR " + error,
+      ? JSON.stringify({
+          status: "CHECK_ERROR",
+          ...(diagnostic ? { code } : {}),
+          error,
+        })
+      : "CHECK_ERROR " + (diagnostic ? code + " " : "") + error,
   );
   process.exitCode = 2;
 }

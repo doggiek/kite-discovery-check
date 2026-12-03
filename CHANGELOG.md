@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0 · 2026-12-03
+
+- Add offline discovery diagnostics with shared evidence findings, affected query roles, and same-recording echo observations.
+
 ## 0.2.0 · 2026-11-27
 
 - Added offline discovery metrics, per-operation policy checks and aggregate baseline differences. Included two minimized multi-query observations.

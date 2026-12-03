@@ -24,3 +24,7 @@ Identity includes origin, operation IDs, method/path, ordered word arrays, prima
 ## Evaluation layer
 
 Capture, replay and offline evaluate share the per-primary evaluator. metrics.ts groups its verdicts by operation and calculates overall metrics directly over all primaries. policy.ts validates a separate versioned JSON document and evaluates inclusive thresholds. Both modules are pure. cli.ts handles file IO and exit codes; metric-report.ts formats numbers for terminal output. Compare reuses both evaluated reports for summaries and joins operation differences by ID.
+
+## Diagnostic projection
+
+model.ts classifies expected evidence failures where they are detected. evaluateRecording supplies the same per-primary decisions to both the existing report and a diagnostic observer. Unexpected exceptions propagate. diagnostics.ts links evidence to configuration slots, groups shared failures and eligible echoes, and projects only the necessary fields. diagnostic-report.ts renders that result as text. All command indexes and grouping maps are local to one invocation.

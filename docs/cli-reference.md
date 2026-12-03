@@ -42,3 +42,7 @@ An unchanged pair of missing results can pass the regression comparison while ea
 Compare adds a metrics object containing baseline and current summaries, overall deltas and operation deltas. JSON differences use current minus baseline in native units. Text renders rate and coverage differences in percentage points and MRR differences in absolute units. Incompatible configurations have no deltas. Incomplete evidence suppresses the affected delta, and any indeterminate primary continues to produce exit 2. Individual regressions continue to exit 1 on complete comparable evidence.
 
 A search reporting dropped words yields a query evidence error with the reported tokens. A shorter buyer query requires its own configuration and baseline. Original command arguments stay in the recording.
+
+## Diagnose
+
+`kite-discovery-check diagnose RECORDING [--json]` reads the same bounded v1 input as replay. Text or JSON goes to stdout on success, exit 0, including reports where every primary has CHECK_ERROR. Unreadable or invalid inputs, bad arguments and failed report generation produce stderr and exit 2. No policy or second recording is accepted. Inspect each finding's affected roles before deciding whether to collect new evidence. [Schema and codes](design/discovery-diagnostics.md)

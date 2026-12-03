@@ -1,0 +1,115 @@
+{
+  "format": 1,
+  "kind": "synthetic",
+  "at": "2026-11-27T00:00:00Z",
+  "config": {
+    "schemaVersion": 1,
+    "ksearchVersion": "6.13.9",
+    "topK": 3,
+    "origin": "https://tickets.example",
+    "operations": [
+      {
+        "id": "venue",
+        "method": "GET",
+        "path": "/venues",
+        "primary": [["venues"], ["locations"]],
+        "controls": [["directory"]]
+      }
+    ]
+  },
+  "commands": [
+    {
+      "argv": ["--version"],
+      "output": "ksearch 6.13.9",
+      "at": "2026-11-27T00:00:00Z",
+      "exitCode": 0
+    },
+    {
+      "argv": ["service", "search", "venues", "--top", "3", "--output", "json"],
+      "output": {
+        "query": {
+          "words": ["venues"],
+          "top": 3,
+          "dropped": []
+        },
+        "matched": 1,
+        "shown": 1,
+        "lines": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaa",
+            "rank": 1,
+            "host": "tickets.example",
+            "method": "GET",
+            "path": "/venues"
+          }
+        ]
+      },
+      "at": "2026-11-27T00:00:00Z",
+      "exitCode": 0
+    },
+    {
+      "argv": [
+        "service",
+        "search",
+        "locations",
+        "--top",
+        "3",
+        "--output",
+        "json"
+      ],
+      "output": {
+        "query": {
+          "words": ["locations"],
+          "top": 3,
+          "dropped": []
+        },
+        "matched": 1,
+        "shown": 1,
+        "lines": [
+          {
+            "id": "aaaaaaaaaaaaaaaaaaaaaaaa",
+            "rank": 1,
+            "host": "tickets.example",
+            "method": "GET",
+            "path": "/venues"
+          }
+        ]
+      },
+      "at": "2026-11-27T00:00:00Z",
+      "exitCode": 0
+    },
+    {
+      "argv": [
+        "service",
+        "search",
+        "directory",
+        "--top",
+        "3",
+        "--output",
+        "json"
+      ],
+      "output": null,
+      "at": "2026-11-27T00:00:00Z",
+      "exitCode": 1
+    },
+    {
+      "argv": [
+        "service",
+        "search",
+        "--example",
+        "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "--output",
+        "json"
+      ],
+      "output": {
+        "id": "aaaaaaaaaaaaaaaaaaaaaaaa",
+        "host": "tickets.example",
+        "method": "GET",
+        "path": "/venues",
+        "url": "https://tickets.example/venues"
+      },
+      "at": "2026-11-27T00:00:00Z",
+      "exitCode": 0
+    }
+  ]
+}

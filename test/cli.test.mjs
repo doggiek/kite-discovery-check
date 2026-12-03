@@ -40,6 +40,12 @@ test("replay without network or child process", (t) => {
     "--require",
     guard,
   ]);
+  const diag = run(["diagnose", example, "--json"], { PATH: d }, [
+    "--require",
+    guard,
+  ]);
+  assert.equal(diag.status, 0, diag.stderr);
+  assert.equal(JSON.parse(diag.stdout).schemaVersion, 1);
   const evaluation = run(["evaluate", example, "--json"], { PATH: d }, [
     "--require",
     guard,
@@ -190,4 +196,32 @@ test("evaluate policy exit codes and additive compare with offsetting rank chang
   b.config.topK = 9;
   writeFileSync(right, JSON.stringify(b));
   assert.equal(JSON.parse(cmp(left, right).stdout).comparable, false);
+});
+
+test("diagnose exit status describes report generation", (t) => {
+  const dir = workspace(t),
+    file = join(dir, "broken.json");
+  const rec = JSON.parse(readFileSync(example));
+  rec.commands = [];
+  writeFileSync(file, JSON.stringify(rec));
+  const out = run(["diagnose", file, "--json"]);
+  assert.equal(out.status, 0);
+  assert.equal(JSON.parse(out.stdout).counts.acceptanceStatus.CHECK_ERROR, 2);
+  for (const invalid of [
+    "{",
+    "{}",
+    JSON.stringify({
+      ...rec,
+      commands: [
+        ...JSON.parse(readFileSync(example)).commands.slice(0, 1),
+        ...JSON.parse(readFileSync(example)).commands,
+      ],
+    }),
+  ]) {
+    writeFileSync(file, invalid);
+    const res = run(["diagnose", file, "--json"]);
+    assert.equal(res.status, 2);
+    assert.equal(res.stdout, "");
+    assert.equal(JSON.parse(res.stderr).code, "INPUT_INVALID");
+  }
 });

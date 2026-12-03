@@ -5,7 +5,8 @@ import {
   detail,
   detailArgs,
   key,
-  message,
+  EvidenceError,
+  type Recording,
   readRows,
   recordingSchema,
   searchArgs,
@@ -20,7 +21,7 @@ export type Status =
   | "NOT_OBSERVED"
   | "CHECK_ERROR";
 type Hit = { rank: number; card: string; url: string; method: string };
-type Observation = {
+export type Observation = {
   query: string[];
   refs: string[][];
   hit?: Hit;
@@ -35,26 +36,37 @@ type Observation = {
   inspected?: number;
 };
 export function evaluate(input: unknown) {
-  const r = recordingSchema.parse(input),
-    c = r.config;
+  return evaluateRecording(recordingSchema.parse(input));
+}
+export function evaluateRecording(
+  r: Recording,
+  onFailure?: (
+    observation: Observation,
+    argv: string[],
+    error: EvidenceError,
+  ) => void,
+) {
+  const c = r.config;
   const commands = new Map(r.commands.map((v) => [key(v.argv), v]));
   let actual: string | null = null,
-    versionError = "";
+    versionError: EvidenceError | undefined;
   try {
     actual = version(commands.get(key(["--version"])));
     if (actual !== c.ksearchVersion)
-      throw new Error(
+      throw new EvidenceError(
+        "VERSION_MISMATCH",
         "Expected ksearch " + c.ksearchVersion + ", observed " + actual,
       );
   } catch (e) {
-    versionError = message(e);
+    if (!(e instanceof EvidenceError)) throw e;
+    versionError = e;
   }
   function observe(op: Operation, q: string[]): Observation {
     const args = searchArgs(q, c.topK),
       refs = [["--version"], args];
     const out: Observation = { query: q, refs };
     try {
-      if (versionError) throw new Error(versionError);
+      if (versionError) throw versionError;
       const rows = readRows(commands.get(key(args)), q, c.topK);
       out.inspected = rows.length;
       const first = rows[0];
@@ -83,7 +95,8 @@ export function evaluate(input: unknown) {
         const lookup = detailArgs(row.id);
         refs.push(lookup);
         const d = detail.safeParse(content(commands.get(key(lookup))));
-        if (!d.success) throw new Error("Incompatible card detail");
+        if (!d.success)
+          throw new EvidenceError("DETAIL_INVALID", "Incompatible card detail");
         const card = d.data;
         if (
           !expected ||
@@ -93,7 +106,10 @@ export function evaluate(input: unknown) {
           card.path !== row.path ||
           card.url !== c.origin + op.path
         )
-          throw new Error("Ranked row contradicts card detail: " + row.id);
+          throw new EvidenceError(
+            "ROW_DETAIL_CONFLICT",
+            "Ranked row contradicts card detail: " + row.id,
+          );
         out.hit ??= {
           rank: row.rank,
           card: row.id,
@@ -102,8 +118,10 @@ export function evaluate(input: unknown) {
         };
       }
     } catch (e) {
+      if (!(e instanceof EvidenceError)) throw e;
+      onFailure?.(out, versionError ? refs[0]! : refs.at(-1)!, e);
       delete out.hit;
-      out.error = message(e);
+      out.error = e.message;
     }
     return out;
   }

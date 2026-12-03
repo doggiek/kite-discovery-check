@@ -57,3 +57,7 @@ node dist/cli.js evaluate examples/recordings/oblique.json --policy examples/eva
 ```
 
 历史 Oblique 样本的两个主查询命中一个。Replay 逐条验收，退出 1。Evaluate 汇总命中率、平均倒数排名（MRR）和操作覆盖率，无策略时退出 0，使用示例阈值时退出 1。Compare 检查每个主查询是否相对基线退化。11 月 26 日的两组多查询样本都包含取证错误，暂定指标仅统计有效判定，退出 2。[指标定义](docs/design/discovery-evaluation.md) · [实测结果](docs/development-notes/week-02-discovery-evaluation.md)
+
+## 离线追溯发现结果
+
+构建后运行 `node dist/cli.js diagnose examples/diagnostics/auxiliary.synthetic.json`。这个合成样本的两个主查询都命中，同一条对照命令失败一次。报告列出这条证据和两个受影响的判定。加上 `--json` 可取得稳定诊断码与引用。即使取证不完整，成功生成诊断报告也退出 0；验收门禁继续使用 replay、evaluate 或 compare。[诊断契约](docs/design/discovery-diagnostics.md)

@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import {
   candidate,
+  EvidenceError,
   configSchema,
   detailArgs,
   key,
@@ -77,7 +78,8 @@ export function capture(input: Config): Recording {
         let rows;
         try {
           rows = readRows(page, query, config.topK);
-        } catch {
+        } catch (e) {
+          if (!(e instanceof EvidenceError)) throw e;
           continue;
         }
         for (const r of rows)

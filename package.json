@@ -1,6 +1,6 @@
 {
   "name": "kite-discovery-check",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Merchant-side discovery acceptance and regression testing for Kite Passport.",
   "license": "Apache-2.0",
   "type": "module",
@@ -37,7 +37,14 @@
     "examples/recordings/oblique-evaluation.json",
     "docs/design/discovery-evaluation.md",
     "docs/development-notes/week-01-discovery-acceptance.md",
-    "docs/development-notes/week-02-discovery-evaluation.md"
+    "docs/development-notes/week-02-discovery-evaluation.md",
+    "dist/diagnostics.js",
+    "dist/diagnostic-report.js",
+    "examples/diagnostics/agent402.json",
+    "examples/diagnostics/oblique.json",
+    "examples/diagnostics/auxiliary.synthetic.json",
+    "docs/design/discovery-diagnostics.md",
+    "docs/development-notes/week-03-discovery-diagnostics.md"
   ],
   "scripts": {
     "build": "tsc",
