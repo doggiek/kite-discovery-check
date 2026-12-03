@@ -5,12 +5,13 @@ import { spawnSync } from "node:child_process";
 import assert from "node:assert/strict";
 
 const dir = mkdtempSync(join(tmpdir(), "kite-package-"));
-function run(bin, args, cwd, expected = 0) {
+function run(bin, args, cwd, expected = 0, env = {}) {
   const result = spawnSync(bin, args, {
     cwd,
     encoding: "utf8",
     env: {
       ...process.env,
+      ...env,
       npm_config_cache: join(dir, "cache"),
       npm_config_offline: "true",
       npm_config_loglevel: "error",
@@ -21,6 +22,10 @@ function run(bin, args, cwd, expected = 0) {
     expected,
     result.error?.message ?? result.stderr + result.stdout,
   );
+  if (args[0] === "diagnose" && expected === 2) {
+    assert.equal(result.stdout, "");
+    assert.equal(JSON.parse(result.stderr).code, "INPUT_INVALID");
+  }
   return result.stdout;
 }
 try {
@@ -44,7 +49,7 @@ try {
     app,
   );
   const bin = join(app, "node_modules/.bin/kite-discovery-check");
-  run(bin, ["--help"], app);
+  assert.match(run(bin, ["--help"], app), /diagnose RECORDING/);
   const fixture =
     "node_modules/kite-discovery-check/examples/recordings/oblique.json";
   const report = JSON.parse(run(bin, ["replay", fixture, "--json"], app, 1));
@@ -68,8 +73,30 @@ try {
     app,
     2,
   );
+  const synthetic =
+    "node_modules/kite-discovery-check/examples/diagnostics/auxiliary.synthetic.json";
+  const diagnostic = JSON.parse(
+    run(bin, ["diagnose", synthetic, "--json"], app),
+  );
+  assert.equal(diagnostic.counts.independentFindings, 1);
+  assert.match(run(bin, ["diagnose", synthetic], app), /does not block/);
+  run(bin, ["diagnose", "absent", "--json"], app, 2);
+  const archive = join(app, "capture.json");
+  run(
+    process.execPath,
+    [
+      bin,
+      "capture",
+      "node_modules/kite-discovery-check/examples/agent402.json",
+      archive,
+    ],
+    app,
+    2,
+    { PATH: dir },
+  );
+  run(bin, ["diagnose", archive], app);
   console.log(
-    "Packed CLI installed with an empty offline npm cache; help, replay, evaluate and compare passed.",
+    "Packed CLI installed with an empty offline npm cache; help, replay, evaluate, compare, diagnose and bounded capture passed.",
   );
 } finally {
   rmSync(dir, { recursive: true, force: true });
