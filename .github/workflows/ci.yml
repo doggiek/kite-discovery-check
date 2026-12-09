@@ -7,8 +7,8 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
         with:
           node-version: "22"
           cache: npm
@@ -18,4 +18,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
-      - run: npm run smoke
+      - run: npm run smoke -- "$RUNNER_TEMP/merchant-verdicts"
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: merchant-verdicts
+          path: |
+            ${{ runner.temp }}/merchant-verdicts/*/manifest.json
+            ${{ runner.temp }}/merchant-verdicts/*/summary.md
+          if-no-files-found: error

@@ -1,0 +1,24 @@
+name: Discovery quality
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  discovery:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          package-manager-cache: false
+      - run: npm ci --offline --ignore-scripts --no-audit --no-fund
+      - run: node gate.mjs evidence
+      - uses: actions/upload-artifact@v6
+        if: always()
+        with:
+          name: discovery-verdict
+          path: |
+            evidence/manifest.json
+            evidence/summary.md
+          if-no-files-found: error

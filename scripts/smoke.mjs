@@ -1,4 +1,11 @@
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { checkMerchantGate } from "./check-merchant-gate.mjs";
+import {
+  copyFileSync,
+  mkdtempSync,
+  mkdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
@@ -95,6 +102,15 @@ try {
     { PATH: dir },
   );
   run(bin, ["diagnose", archive], app);
+  checkMerchantGate(app);
+  if (process.argv[2]) {
+    for (const name of ["pass", "policy-failure", "incomplete"]) {
+      const target = join(process.argv[2], name);
+      mkdirSync(target, { recursive: true });
+      for (const file of ["manifest.json", "summary.md"])
+        copyFileSync(join(app, name, "evidence", file), join(target, file));
+    }
+  }
   console.log(
     "Packed CLI installed with an empty offline npm cache; help, replay, evaluate, compare, diagnose and bounded capture passed.",
   );
