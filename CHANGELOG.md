@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0 · 2026-12-09
+
+- Add an installable merchant CI example with offline quality gates, explicitly approved baselines and evidence handoff.
+- Bound each gate stage and reject inconsistent exit codes and reports. Exercise the installed consumer in CI and archive only verdict summaries and manifests.
+
 ## 0.3.0 · 2026-12-03
 
 - Add offline discovery diagnostics with shared evidence findings, affected query roles, and same-recording echo observations.

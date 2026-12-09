@@ -2,6 +2,10 @@
 
 Merchant-side discovery acceptance and regression testing for Kite Passport. Configure the operations a seller expects buyers to find, measure their positions with a particular `ksearch` client, and retain the evidence for offline review. [中文说明](README.zh-CN.md)
 
+## Use discovery checks in CI
+
+Run the [merchant workflow](examples/merchant-ci/README.md) in a separate consumer project. It installs a fixed public source version, checks a candidate against explicit policy and an approved baseline, and retains stage exits and diagnostic evidence on failure.
+
 ## Background
 
 During a Passport CLI and Skills experiment on 25 November 2026, Agent402 Tools' public OpenAPI described both Market Pulse and Demand Radar. With ksearch 6.13.9, the **provider-qualified** query `agent402.tools market pulse` returned the expected GET route first. Demand Radar was absent from the 103 rows returned by a separate domain-only search at K=200. The included regression uses a smaller, explicit K=10 for both the provider-qualified phrases and the domain control. The two windows are distinct. [Agent402 OpenAPI](https://agent402.tools/openapi.json) · [Demand Radar documentation](https://agent402.tools/tools/demand-radar) · [Recording provenance](examples/README.md)

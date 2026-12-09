@@ -46,3 +46,7 @@ A search reporting dropped words yields a query evidence error with the reported
 ## Diagnose
 
 `kite-discovery-check diagnose RECORDING [--json]` reads the same bounded v1 input as replay. Text or JSON goes to stdout on success, exit 0, including reports where every primary has CHECK_ERROR. Unreadable or invalid inputs, bad arguments and failed report generation produce stderr and exit 2. No policy or second recording is accepted. Inspect each finding's affected roles before deciding whether to collect new evidence. [Schema and codes](design/discovery-diagnostics.md)
+
+## Combining exit codes in CI
+
+The [consumer gate](../examples/merchant-ci/README.md) runs the installed evaluate, compare and diagnose commands and records their exits independently.
