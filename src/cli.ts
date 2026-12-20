@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import {
+  constants,
   openSync,
   readFileSync,
   closeSync,
@@ -25,7 +26,8 @@ const usage =
   "kite-discovery-check capture CONFIG NEW_RECORDING [--json]\nkite-discovery-check replay RECORDING [--json]\nkite-discovery-check compare BASELINE CURRENT [--json]\nkite-discovery-check evaluate RECORDING [--policy POLICY] [--json]";
 const diagnosticUsage = "kite-discovery-check diagnose RECORDING [--json]";
 function read(path: string, limit: number) {
-  const fd = openSync(path, "r");
+  // A blocking open on a FIFO can wait for a writer before fstat runs.
+  const fd = openSync(path, constants.O_RDONLY | constants.O_NONBLOCK);
   try {
     const stat = fstatSync(fd);
     if (!stat.isFile() || stat.size > limit)

@@ -62,6 +62,29 @@ test("invalid file emits machine-readable diagnostic", (t) => {
   assert.equal(r.status, 2);
   assert.equal(JSON.parse(r.stderr).status, "CHECK_ERROR");
 });
+test(
+  "replay rejects a FIFO without waiting for a writer",
+  { skip: process.platform === "win32" },
+  (t) => {
+    const fifo = join(workspace(t), "recording");
+    const setup = spawnSync("mkfifo", [fifo], { encoding: "utf8" });
+    assert.equal(setup.status, 0, setup.stderr);
+
+    const result = spawnSync(
+      process.execPath,
+      [cli, "replay", fifo, "--json"],
+      {
+        encoding: "utf8",
+        timeout: 3000,
+        killSignal: "SIGKILL",
+      },
+    );
+    assert.ifError(result.error);
+    assert.equal(result.status, 2);
+    assert.equal(result.stdout, "");
+    assert.equal(JSON.parse(result.stderr).status, "CHECK_ERROR");
+  },
+);
 test("capture, replay, compare and exclusive baseline", (t) => {
   const d = workspace(t),
     bin = join(d, "ksearch"),
