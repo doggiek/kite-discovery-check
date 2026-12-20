@@ -50,6 +50,8 @@ node dist/cli.js replay examples/recordings/oblique.json
 node dist/cli.js compare examples/recordings/oblique.json examples/recordings/oblique.json --json
 ```
 
+Use regular files for CLI inputs. On POSIX systems, the CLI rejects named pipes with exit code 2 without waiting for a writer.
+
 The first example exits **1**, the expected acceptance failure; the unchanged comparison exits **0**. To record a new baseline, put the specified official ksearch on PATH and supply a new destination in an existing directory.
 
 ```sh

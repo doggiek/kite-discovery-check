@@ -9,6 +9,8 @@
 
 For a source checkout, replace the executable with `node dist/cli.js`. Add --json last. Reports go to stdout. Invalid input envelopes, unreadable paths and usage errors emit a top-level diagnostic on stderr (JSON when requested). An invalid config cannot produce operation verdicts. Ordinary capture errors are retained in the recording where available.
 
+Config, recording and policy inputs must be regular files. On POSIX systems, a named pipe (FIFO) is rejected without waiting for a writer. The CLI exits 2 and writes `CHECK_ERROR` to stderr. This also applies to a symbolic link that resolves to a FIFO.
+
 ## Configuration v1
 
 Use [the Oblique example](../examples/oblique.json). All fields are required. Unknown configuration keys are rejected.
