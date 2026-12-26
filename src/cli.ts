@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isUtf8 } from "node:buffer";
 import {
   constants,
   openSync,
@@ -34,7 +35,9 @@ function read(path: string, limit: number) {
       throw new Error(
         "Expected a regular input file within the size limit: " + path,
       );
-    return JSON.parse(readFileSync(fd, "utf8"));
+    const bytes = readFileSync(fd);
+    if (!isUtf8(bytes)) throw new Error("Expected UTF-8 JSON input");
+    return JSON.parse(bytes.toString("utf8"));
   } finally {
     closeSync(fd);
   }
