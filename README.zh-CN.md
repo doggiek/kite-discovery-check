@@ -49,7 +49,7 @@ mkdir -p local-recordings
 node dist/cli.js capture examples/agent402.json local-recordings/agent402-first.json
 ```
 
-CLI 输入须为普通文件。在 POSIX 系统上，遇到命名管道时 CLI 会以退出码 2 拒绝输入，无需等待写入端。
+CLI 输入须为 UTF-8 编码的 JSON 普通文件。遇到无效 UTF-8 时，CLI 返回 `CHECK_ERROR`，退出码为 2。在 POSIX 系统上，遇到命名管道时 CLI 会以退出码 2 拒绝输入，无需等待写入端。
 
 只匹配精确 HTTPS origin、方法和静态路径，并交叉核对排名行和详情。所有指定窗口内均未发现为 NOT_OBSERVED；版本不符、命令失败或依赖的详情不完整等情况为 CHECK_ERROR。ksearch 对每个词或短语参数忽略大小写并去重。仅重复已有参数不能构成独立对照。报告分别列出事实、基于公开规则的检查项及待确认事项。未命中不能推断未收录，跨版本变化也不能单独归因于客户端代码。
 

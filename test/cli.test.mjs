@@ -62,6 +62,34 @@ test("invalid file emits machine-readable diagnostic", (t) => {
   assert.equal(r.status, 2);
   assert.equal(JSON.parse(r.stderr).status, "CHECK_ERROR");
 });
+test("compare rejects malformed UTF-8 instead of reporting an unchanged recording", (t) => {
+  const file = join(workspace(t), "current.json");
+  const recording = JSON.parse(readFileSync(example, "utf8"));
+  // An unrelated catalog row can contain a valid replacement character.
+  const page = recording.commands.find((c) => c.output?.lines?.length);
+  page.output.lines[0].path = "/other/\uFFFD";
+  const bytes = Buffer.from(JSON.stringify(recording));
+  writeFileSync(file, bytes);
+  const valid = run(["compare", example, file, "--json"]);
+  assert.equal(valid.status, 0, valid.stderr);
+
+  // A broken encoding of that same character must not produce a verdict.
+  const offset = bytes.indexOf("\uFFFD");
+  assert.ok(offset >= 0);
+  writeFileSync(
+    file,
+    Buffer.concat([
+      bytes.subarray(0, offset),
+      Buffer.of(0xff),
+      bytes.subarray(offset + 3),
+    ]),
+  );
+  const result = run(["compare", example, file, "--json"]);
+  assert.equal(result.status, 2);
+  assert.equal(result.stdout, "");
+  assert.equal(JSON.parse(result.stderr).status, "CHECK_ERROR");
+});
+
 test(
   "replay rejects a FIFO without waiting for a writer",
   { skip: process.platform === "win32" },
