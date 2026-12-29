@@ -25,6 +25,8 @@ Use [the Oblique example](../examples/oblique.json). All fields are required. Un
 
 Only version, search and card detail commands are issued. Each child has up to five seconds and 512 KiB per output stream; a capture has a two-minute deadline and 12 MiB successful stdout budget. Input config is limited to 64 KiB and replay input to 32 MiB. Child stderr is not persisted. Use a trusted installed ksearch on PATH. For capture, consider the merchant-provided data in successful responses before sharing the resulting file.
 
+Capture validates successful ksearch stdout as UTF-8 before reading the version or parsing search and detail JSON. Malformed bytes produce a command with `exitCode: 0`, `output: null` and `error: "Invalid UTF-8 on stdout"`. Capture and replay report `CHECK_ERROR` (exit 2) when required evidence fails this check. A valid U+FFFD is preserved. Existing recordings cannot reveal bytes lost during an earlier capture.
+
 ## Results and exit codes
 
 Every primary result has a status, reason, expected URL/method and primary/control observations. Each observation references the command by exact argv; a hit includes rank, card, URL and method. Machine output includes actual/expected version, timestamp, K and recording kind. Follow-up suggestions are separate from observed facts.

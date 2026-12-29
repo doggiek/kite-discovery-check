@@ -1,3 +1,4 @@
+import { isUtf8 } from "node:buffer";
 import { spawnSync } from "node:child_process";
 import {
   candidate,
@@ -36,7 +37,6 @@ export function capture(input: Config): Recording {
     }
     const proc = spawnSync("ksearch", argv, {
       shell: false,
-      encoding: "utf8",
       timeout: Math.max(1, Math.min(5000, deadline - Date.now())),
       killSignal: "SIGKILL",
       maxBuffer: 512 * 1024,
@@ -49,14 +49,18 @@ export function capture(input: Config): Recording {
         : "ksearch failed (exit " + proc.status + ")";
       return c;
     }
-    remaining -= Buffer.byteLength(proc.stdout);
+    remaining -= proc.stdout.length;
     if (remaining < 0) {
       c.error = "Capture byte budget exceeded";
       return c;
     }
+    if (!isUtf8(proc.stdout)) {
+      c.error = "Invalid UTF-8 on stdout";
+      return c;
+    }
+    const stdout = proc.stdout.toString("utf8");
     try {
-      c.output =
-        argv[0] === "--version" ? proc.stdout.trim() : JSON.parse(proc.stdout);
+      c.output = argv[0] === "--version" ? stdout.trim() : JSON.parse(stdout);
     } catch {
       c.error = "Invalid JSON on stdout";
     }

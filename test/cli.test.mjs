@@ -276,3 +276,41 @@ test("diagnose exit status describes report generation", (t) => {
     assert.equal(JSON.parse(res.stderr).code, "INPUT_INVALID");
   }
 });
+
+test("capture distinguishes malformed stdout from a valid UTF-8 replacement character", (t) => {
+  const d = workspace(t);
+  const bin = join(d, "ksearch");
+  const out = join(d, "recording.json");
+  const c = JSON.parse(readFileSync(config));
+  c.operations = [
+    { ...c.operations[0], primary: [["bad"]], controls: [["good"]] },
+  ];
+  const f = join(d, "config.json");
+  writeFileSync(f, JSON.stringify(c));
+  // Synthetic search pages differ only in the query and the bytes in a JSON string.
+  writeFileSync(
+    bin,
+    `#!${process.execPath}
+if (process.argv[2] === "--version") console.log("ksearch ${c.ksearchVersion}");
+else {
+  const word = process.argv[4];
+  const page = {query:{words:[word],top:${c.topK},dropped:[]},matched:0,shown:0,lines:[]};
+  process.stdout.write(JSON.stringify(page).slice(0,-1) + ',"note":"');
+  process.stdout.write(word === "bad" ? Buffer.from([0xff]) : "�");
+  process.stdout.write('"}');
+}`,
+  );
+  chmodSync(bin, 0o755);
+  const result = run(["capture", f, out, "--json"], { PATH: d });
+  assert.equal(result.status, 2, result.stderr);
+  const report = JSON.parse(result.stdout);
+  assert.equal(report.results[0].status, "CHECK_ERROR");
+  const [, bad, good] = JSON.parse(readFileSync(out)).commands;
+  assert.equal(bad.exitCode, 0);
+  assert.equal(bad.error, "Invalid UTF-8 on stdout");
+  assert.equal(bad.output, null);
+  assert.equal(good.output.note, "�");
+  const replay = run(["replay", out, "--json"]);
+  assert.equal(replay.status, 2);
+  assert.deepEqual(JSON.parse(replay.stdout), report);
+});

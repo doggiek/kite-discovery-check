@@ -52,6 +52,8 @@ node dist/cli.js compare examples/recordings/oblique.json examples/recordings/ob
 
 Use regular files containing UTF-8 JSON for CLI inputs. Invalid UTF-8 produces `CHECK_ERROR` and exit code 2. On POSIX systems, the CLI rejects named pipes with exit code 2 without waiting for a writer.
 
+During capture, malformed UTF-8 in ksearch stdout marks the command as failed. Affected primary queries return `CHECK_ERROR` (exit 2).
+
 The first example exits **1**, the expected acceptance failure; the unchanged comparison exits **0**. To record a new baseline, put the specified official ksearch on PATH and supply a new destination in an existing directory.
 
 ```sh
